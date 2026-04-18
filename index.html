@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>D-Bay DRC - Inventory System</title>
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode/minified/html5-qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent; 
+        }
+        
+        :root {
+            --primary: #0f766e; --primary-light: #14b8a6; --primary-dark: #0d5d52;
+            --secondary: #f97316; --danger: #dc2626; --warning: #eab308;
+            --success: #22c55e; --bg-light: #f8fafc; --bg-white: #ffffff;
+            --text-dark: #1e293b; --text-gray: #64748b; --border: #e2e8f0;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.15);
+        }
+        
+        html, body {
+            width: 100%; height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-light); color: var(--text-dark);
+        }
+        
+        .app-container {
+            display: flex; flex-direction: column; height: 100vh; height: 100dvh; 
+            max-width: 1200px; margin: 0 auto; background: var(--bg-white);
+            position: relative; overflow: hidden; 
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white; padding: 20px; flex-shrink: 0; box-shadow: var(--shadow-md);
+            display: flex; align-items: center; justify-content: space-between; z-index: 100;
+        }
+        
+        .header-title { display: flex; flex-direction: column; gap: 4px; }
+        .header-title h1 { font-size: 22px; font-weight: 700; margin: 0; }
+        .header-title p { font-size: 12px; opacity: 0.9; margin: 0; }
+        
+        .header-icon { font-size: 28px; cursor: pointer; transition: transform 0.2s ease; }
+        .header-icon:hover { transform: scale(1.1); }
+        
+        .main-content {
+            flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; 
+            padding: 16px; display: flex; flex-direction: column; padding-bottom: 30px;
+        }
+        
+        .bottom-nav {
+            display: flex; flex-shrink: 0; border-top: 1px solid var(--border);
+            background: var(--bg-white); box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+            padding-bottom: env(safe-area-inset-bottom); 
+        }
+        
+        .nav-item {
+            flex: 1; padding: 12px; text-align: center; cursor: pointer; border: none; background: none;
+            font-size: 12px; font-weight: 600; color: var(--text-gray); transition: all 0.3s ease;
+            display: flex; flex-direction: column; gap: 6px; align-items: center;
+        }
+        .nav-item:active { opacity: 0.7; }
+        .nav-item.active { color: var(--primary); background: linear-gradient(to top, rgba(15, 118, 110, 0.08), transparent); }
+        .nav-item span { font-size: 20px; }
+        
+        .view { display: none; }
+        .view.active { display: flex; flex-direction: column; gap: 16px; }
+        
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
+        .stat-card {
+            background: linear-gradient(135deg, var(--bg-light) 0%, rgba(20, 184, 166, 0.05) 100%);
+            padding: 16px; border-radius: 12px; border: 1px solid var(--border);
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .stat-card.warning { background: linear-gradient(135deg, rgba(239, 68, 68, 0.05), rgba(239, 68, 68, 0.02)); border-color: rgba(239, 68, 68, 0.3); }
+        .stat-card.success { background: linear-gradient(135deg, rgba(34, 197, 94, 0.05), rgba(34, 197, 94, 0.02)); border-color: rgba(34, 197, 94, 0.3); }
+        
+        .stat-label { font-size: 12px; color: var(--text-gray); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-value { font-size: 32px; font-weight: 700; color: var(--primary); line-height: 1; }
+        .stat-card.warning .stat-value { color: var(--danger); }
+        .stat-card.success .stat-value { color: var(--success); }
+        
+        .section-title { font-size: 16px; font-weight: 700; color: var(--text-dark); margin: 16px 0 12px 0; display: flex; align-items: center; gap: 8px; }
+        
+        .categories-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+        .category-btn {
+            padding: 18px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-white);
+            cursor: pointer; font-weight: 600; font-size: 13px; transition: all 0.3s ease; display: flex;
+            flex-direction: column; align-items: center; gap: 8px; text-align: center; box-shadow: var(--shadow-sm);
+        }
+        .category-btn:hover {
+            border-color: var(--primary); background: linear-gradient(135deg, rgba(15, 118, 110, 0.05), transparent);
+            transform: translateY(-2px); box-shadow: var(--shadow-md);
+        }
+        .category-btn:active { transform: translateY(0); }
+        .category-btn span { font-size: 24px; display: block; }
+        
+        .alert {
+            padding: 14px; border-radius: 12px; margin-bottom: 12px; border-left: 4px solid;
+            display: flex; gap: 12px; align-items: flex-start; animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .alert-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+        .alert-content { flex: 1; }
+        .alert-title { font-weight: 600; margin-bottom: 4px; font-size: 14px; }
+        .alert-message { font-size: 13px; opacity: 0.9; }
+        .alert-warning { background: rgba(251, 146, 60, 0.1); border-color: var(--secondary); color: #92400e; }
+        .alert-danger { background: rgba(220, 38, 38, 0.1); border-color: var(--danger); color: #7f1d1d; }
+        .alert-success { background: rgba(34, 197, 94, 0.1); border-color: var(--success); color: #15803d; }
+        
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+        label { font-size: 13px; font-weight: 600; color: var(--text-dark); text-transform: uppercase; letter-spacing: 0.5px; }
+        input, select, textarea {
+            padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; 
+            font-family: inherit; transition: all 0.2s ease; background: var(--bg-white); color: var(--text-dark); width: 100%;
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1); }
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat; background-position: right 10px center; background-size: 20px; padding-right: 36px;
+        }
+        
+        .btn {
+            padding: 14px 20px; border: none; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer;
+            transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 8px;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .btn-primary { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); color: white; box-shadow: var(--shadow-md); }
+        .btn-primary:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+        .btn-primary:active { transform: translateY(0); box-shadow: var(--shadow-sm); }
+        .btn-secondary { background: var(--bg-light); color: var(--text-dark); border: 1px solid var(--border); }
+        .btn-secondary:hover { background: var(--border); }
+        .btn-danger { background: var(--danger); color: white; box-shadow: var(--shadow-md); }
+        .btn-danger:hover { background: #b91c1c; box-shadow: var(--shadow-lg); }
+        .btn-success { background: var(--success); color: white; box-shadow: var(--shadow-md); }
+        .btn-success:hover { background: #16a34a; box-shadow: var(--shadow-lg); }
+        
+        .btn-small { padding: 8px 12px; font-size: 12px; }
+        .btn-full { width: 100%; }
+        .btn-group { display: flex; gap: 10px; }
+        .btn-group .btn { flex: 1; }
+        
+        .item-list { display: flex; flex-direction: column; gap: 8px; }
+        .item-card { padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-white); box-shadow: var(--shadow-sm); transition: all 0.2s ease; }
+        .item-card:hover { border-color: var(--primary); box-shadow: var(--shadow-md); }
+        .item-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+        .item-name { font-weight: 600; font-size: 14px; color: var(--text-dark); }
+        .item-category { font-size: 11px; background: rgba(15, 118, 110, 0.1); color: var(--primary); padding: 4px 8px; border-radius: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+        .item-details { display: flex; gap: 12px; font-size: 12px; color: var(--text-gray); margin-bottom: 8px; flex-wrap: wrap; }
+        .item-detail { display: flex; gap: 4px; align-items: center; }
+        
+        .quantity-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; font-weight: 700; font-size: 13px; }
+        .quantity-badge.stock { background: rgba(34, 197, 94, 0.15); color: #15803d; }
+        .quantity-badge.low { background: rgba(251, 146, 60, 0.15); color: #9a3412; animation: pulse 2s infinite; }
+        .quantity-badge.empty { background: rgba(220, 38, 38, 0.15); color: #7f1d1d; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); z-index: 1000; animation: fadeIn 0.2s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal-overlay.active { display: flex; align-items: center; justify-content: center; }
+        .modal { background: var(--bg-white); border-radius: 16px; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .modal-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .modal-title { font-size: 18px; font-weight: 700; color: var(--text-dark); }
+        .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-gray); padding: 0; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; transition: all 0.2s ease; }
+        .modal-close:hover { background: var(--bg-light); color: var(--text-dark); }
+        .modal-body { padding: 20px; }
+        .modal-footer { padding: 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; }
+
+        /* QR CODE STYLES */
+        .qr-container { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; padding: 20px; background: linear-gradient(135deg, rgba(15, 118, 110, 0.05), rgba(20, 184, 166, 0.05)); border-radius: 12px; margin-bottom: 16px; }
+        .qr-box { background: white; padding: 12px; border-radius: 8px; box-shadow: var(--shadow-md); }
+        .qr-canvas { width: 200px; height: 200px; border-radius: 8px; }
+        .qr-url { word-break: break-all; font-size: 11px; color: var(--text-gray); background: var(--bg-light); padding: 12px; border-radius: 8px; font-family: monospace; max-height: 60px; overflow-y: auto; }
+        .qr-instructions { font-size: 13px; color: var(--text-dark); font-weight: 500; }
+        
+        .scanner-container { margin-bottom: 16px; border-radius: 12px; overflow: hidden; background: var(--bg-light); border: 2px dashed var(--primary); }
+        #scanner { width: 100%; height: auto; }
+        .scanner-controls { display: flex; gap: 8px; padding: 12px; }
+        .scanner-controls .btn { flex: 1; }
+        
+        .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; text-align: center; color: var(--text-gray); }
+        .empty-state-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.6; }
+        .empty-state-title { font-weight: 600; color: var(--text-dark); margin-bottom: 8px; }
+        .empty-state-message { font-size: 13px; line-height: 1.5; }
+
+        @media (min-width: 768px) {
+            .stats-grid { grid-template-columns: repeat(4, 1fr); }
+            .categories-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        /* ===================== MOBILE STACKING RULES ===================== */
+        @media (max-width: 480px) {
+            .modal-footer, .btn-group { flex-direction: column; gap: 10px; }
+            .modal-footer .btn, .btn-group .btn { width: 100%; }
+            .categories-grid { grid-template-columns: 1fr; }
+            .header { padding: 15px; }
+            .stat-value { font-size: 26px; }
+            .stat-label { font-size: 10px; }
+        }
+
+        /* ===================== MOBILE DISPLAY FIX ===================== */
+        @media (max-width: 600px) {
+            .header { padding: 15px; }
+            .header-title h1 { font-size: 20px; }
+            .categories-grid { grid-template-columns: 1fr; }
+            .stat-card { padding: 12px; }
+            .stat-value { font-size: 24px; }
+            .modal-footer, .btn-group { flex-direction: column; gap: 10px; }
+            .modal-footer .btn, .btn-group .btn { width: 100%; }
+            input, select, textarea, .btn { padding: 16px; font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <div class="header-title">
+                <h1>D-Bay DRC</h1>
+                <p>Inventory System</p>
+            </div>
+            <div style="display: flex; gap: 16px; align-items: center;">
+                <div class="header-icon" id="shareAppBtn" style="cursor: pointer; font-size: 24px;" title="Share App">🔗</div>
+                <div class="header-icon">📦</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div id="dashboardView" class="view active">
+                <div id="dashboardAlerts"></div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card" onclick="showStatusList('all')" style="cursor: pointer; transition: 0.2s;">
+                        <div class="stat-label">Total Items</div>
+                        <div class="stat-value" id="statTotalItems">0</div>
+                    </div>
+                    <div class="stat-card success" onclick="showStatusList('in')" style="cursor: pointer; transition: 0.2s;">
+                        <div class="stat-label">In Stock</div>
+                        <div class="stat-value" id="statInStock">0</div>
+                    </div>
+                    <div class="stat-card warning" onclick="showStatusList('low')" style="cursor: pointer; transition: 0.2s;">
+                        <div class="stat-label">Low Stock ⚠️</div>
+                        <div class="stat-value" id="statLowStock">0</div>
+                    </div>
+                    <div class="stat-card warning" onclick="showStatusList('out')" style="cursor: pointer; border-color: var(--danger); transition: 0.2s;">
+                        <div class="stat-label">Out of Stock 🚨</div>
+                        <div class="stat-value" id="statOutOfStock" style="color: var(--danger);">0</div>
+                    </div>
+                </div>
+
+                <button class="btn btn-secondary btn-full" id="openCatalogBtn" style="margin-top: 10px; background: #e2e8f0; border: 1px solid #cbd5e1; color: #0f766e;">
+                    📖 View Master Reference Catalog
+                </button>
+
+                <div class="section-title">
+                    <span>📂</span> Quick Access
+                </div>
+                <div class="categories-grid" id="categoriesContainer"></div>
+                
+                <div class="section-title">
+                    <span>⚡</span> Recent Transactions
+                </div>
+                <div id="recentTransactions" class="item-list"></div>
+            </div>
+
+            <div id="dispatchView" class="view">
+                <h2>Dispatch Materials</h2>
+                <div id="scannerAlert"></div>
+                <div class="form-group">
+                    <label>🔍 Scan Barcode (Optional)</label>
+                    <button class="btn btn-secondary btn-full" id="openScannerBtn">📱 Open Scanner</button>
+                </div>
+                <div id="scannerDiv" class="scanner-container" style="display: none;"></div>
+                <div class="form-group">
+                    <label for="dispatchCategory">📂 Category</label>
+                    <select id="dispatchCategory">
+                        <option value="">Select a category...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="dispatchItem">📦 Item Name</label>
+                    <select id="dispatchItem">
+                        <option value="">Select an item...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="dispatchQuantity">📊 Quantity</label>
+                    <input type="number" id="dispatchQuantity" min="1" value="1">
+                </div>
+                <div class="form-group">
+                    <label for="dispatchProject">🏗️ Project ID (Optional)</label>
+                    <input type="text" id="dispatchProject">
+                </div>
+                <div class="form-group">
+                    <label for="dispatchNotes">📝 Notes (Optional)</label>
+                    <textarea id="dispatchNotes" rows="3"></textarea>
+                </div>
+                <button class="btn btn-primary btn-full" id="submitDispatchBtn">✓ Dispatch</button>
+                <div id="dispatchResult"></div>
+            </div>
+
+            <div id="receiveView" class="view">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+                    <button class="btn btn-secondary btn-small" onclick="switchView('dashboard')" style="width: auto;">← Back</button>
+                    <h2 style="margin: 0;">Receive Materials</h2>
+                </div>
+                <div class="form-group">
+                    <label for="receiveCategory">📂 Category</label>
+                    <select id="receiveCategory">
+                        <option value="">Select a category...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="receiveItem">📦 Item Name</label>
+                    <select id="receiveItem">
+                        <option value="">Select an item...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="receiveQuantity">📊 Quantity</label>
+                    <input type="number" id="receiveQuantity" min="1" value="1">
+                </div>
+                <div class="form-group">
+                    <label for="receiveSupplier">🚚 Supplier</label>
+                    <input type="text" id="receiveSupplier">
+                </div>
+                <div class="form-group">
+                    <label for="receiveNotes">📝 Notes (Optional)</label>
+                    <textarea id="receiveNotes" rows="3"></textarea>
+                </div>
+                <button class="btn btn-success btn-full" id="submitReceiveBtn">✓ Receive</button>
+                <div id="receiveResult"></div>
+            </div>
+
+            <div id="inventoryView" class="view">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h2 style="margin: 0;">Current Inventory</h2>
+                    <button class="btn btn-primary btn-small" id="addNewItemBtn">+ Add New</button>
+                </div>
+                <div class="form-group">
+                    <input type="text" id="inventorySearch" placeholder="🔍 Search items...">
+                </div>
+                <div id="inventoryList" class="item-list"></div>
+            </div>
+
+            <div id="addItemView" class="view">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+                    <button class="btn btn-secondary btn-small" onclick="switchView('inventory')" style="width: auto;">← Back</button>
+                    <h2 style="margin: 0;">Add New Material</h2>
+                </div>
+                
+                <div class="form-group">
+                    <label>🏷️ Item Name</label>
+                    <input type="text" id="newItemName" placeholder="e.g., 3/4 Plywood" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>📂 Category</label>
+                    <input type="text" id="newItemCategory" list="categoryOptions" placeholder="Select or type new..." required>
+                    <datalist id="categoryOptions"></datalist>
+                </div>
+                
+                <div class="stats-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 0;">
+                    <div class="form-group">
+                        <label>📊 Initial Qty</label>
+                        <input type="number" id="newItemQuantity" min="0" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>⚠️ Min Threshold</label>
+                        <input type="number" id="newItemThreshold" min="1" value="5">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>🏢 Supplier (Optional)</label>
+                    <input type="text" id="newItemSupplier" placeholder="e.g., Home Depot">
+                </div>
+                
+                <div class="form-group">
+                    <label>🔍 Barcode (Optional)</label>
+                    <input type="text" id="newItemBarcode" placeholder="Scan or type barcode...">
+                </div>
+                
+                <button class="btn btn-primary btn-full" style="margin-top: 10px;" id="saveItemBtn">
+                    ✓ Save New Item
+                </button>
+                
+                <div id="addItemResult" style="margin-top: 16px;"></div>
+            </div>
+
+            <div id="reportsView" class="view">
+                <h2>Reports & Analytics</h2>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <button class="btn btn-primary btn-full" id="dailyReportBtn">📧 Send Daily Report Now</button>
+                    <button class="btn btn-primary btn-full" id="weeklyReportBtn">📊 Send Weekly Report Now</button>
+                    <button class="btn btn-secondary btn-full" id="downloadCsvBtn">💾 Download Inventory (CSV)</button>
+                </div>
+                
+                <div class="section-title" style="margin-top: 24px;">
+                    <span>⚠️</span> Low Stock Items
+                </div>
+                <div id="lowStockList" class="item-list"></div>
+                
+                <div class="section-title" style="margin-top: 24px;">
+                    <span>⏱️</span> Transaction History
+                </div>
+                <div id="historyList" class="item-list"></div>
+            </div>
+        </div>
+
+        <div class="bottom-nav">
+            <button class="nav-item active" data-view="dashboard">
+                <span>🏠</span>
+                <div>Dashboard</div>
+            </button>
+            <button class="nav-item" data-view="dispatch">
+                <span>📤</span>
+                <div>Dispatch</div>
+            </button>
+            <button class="nav-item" data-view="inventory">
+                <span>📦</span>
+                <div>Inventory</div>
+            </button>
+            <button class="nav-item" data-view="reports">
+                <span>📊</span>
+                <div>Reports</div>
+            </button>
+        </div>
+    </div>
+
+    <div id="alertModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title" id="alertTitle">Alert</h2>
+                <button class="modal-close" data-close="alertModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div id="alertContent"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary btn-full" data-close="alertModal">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="catalogModal" class="modal-overlay">
+        <div class="modal" style="max-width: 600px; width: 95%;">
+            <div class="modal-header">
+                <h2 class="modal-title">Master Catalog</h2>
+                <button class="modal-close" data-close="catalogModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <input type="text" id="catalogSearch" placeholder="🔍 Search full material list...">
+                </div>
+                <div id="catalogList" style="max-height: 60vh; overflow-y: auto; padding-right: 5px;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary btn-full" data-close="catalogModal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== GLOBAL STATE ====================
+        const state = {
+            currentView: 'dashboard',
+            inventoryData: [],
+            scanner: null,
+            appUrl: window.location.href
+        };
+
+        // ==================== DIGITIZED INVENTORY DATA ====================
+        const inventoryData = {
+            // --- TOOLS & ACCESSORIES ---
+            "Power Tools": [
+                "Chainsaw 20in. Bar", "Dewalt 20V Max Cordless Swivel Head Shears", "Dewalt 8-1/4 in. Table Saw Kit", 
+                "Dewalt 6.5 in. Circular Saw", "Dewalt Reciprocating Saw", "Bosch Rotary Hammer Drill (Bulldog Xtreme)", 
+                "Dewalt Impact Driver", "Makita Nibbler 5 Amp", "Dewalt Angle Grinder 20V MAX", 
+                "Bostitch Framing Nailer", "Dewalt Drywall Cut-Out Tool", "Milwaukee Rotary Hammer 1-1/8 in.", 
+                "Wagner Heat Gun Furno 300", "Dewalt Orbital Sander 5 in.", "Makita Concrete/Masonry Rotary Hammer", 
+                "Ridgid Pancake Compressor", "Goldblatt Heavy-Duty Mix Monster"
+            ],
+            "Hand Tools": [
+                "Straight Pipe Wrench 14in.", "Electrician Hand Tool Set", "Level Kit 5.6in.", 
+                "Rigid Tubing Cutter", "Milwaukee Rafter Square", "Wal-Board Corner Tool Trowel", 
+                "Crescent Hand Seamer", "Husky Pliers Set", "Malco Folding Tool", "Dewalt 100 ft. Chalk Reel", 
+                "Milwaukee 22 oz. Milled Face Framing Hammer", "Stanley 16 oz. Fiberglass Hammer", 
+                "Husky Heavy-Duty Caulk Gun", "Milwaukee 200 ft. Open Reel Tape Measure", "Stanley 25 ft. Fatmax Tape Measure", 
+                "Home Depot Carpenter Pencils", "Husky Mechanics Tool Set (300-Piece)", "Bosch Automatic Optical Level Kit", 
+                "Voltage Tester", "Pry Bars", "Dewalt 28 in. Pro Mixing Paddle", "Bon Tool Manual Rebar Bender/Cutter", 
+                "Bon Tool Concrete Brush"
+            ],
+            "Blades & Accessories": [
+                "Blade Dispenser Kit", "Utility Blades", "Dewalt 10 in. Diamond Blade", 
+                "Milwaukee Sawzall Demolition Blades", "Diablo 14 in. Segmented Cut-Off Discs", 
+                "Makita 5 in. Turbo Rim Diamond Blade", "Hole Saw Set 21pc", "Milwaukee Hole Dozer Bi-Metal Set"
+            ],
+
+            // --- CORE BUILDING MATERIALS (FROM DISCOVERY BAY SHEETS) ---
+            "Lumber": [
+                "2x4x16 #2 Treated", "2x6x16 #2 Treated", "2x8x16 #2 Treated", 
+                "T1-11 4x8", "Plywood 5/8in 4x8"
+            ],
+            "Roofing": [
+                "Zinc Sheet 12/14/16/28", "9x9 Aluminum Zinc Cap 28g", "Aluminum Flashing", 
+                "50ft Coil Roofing Fascia Trim 28g", "Ice & Water Vapor Barrier Roll", 
+                "Underlayment Roll", "Closure Strip Foam (Inside)", "Closure Strip Foam (Outside)",
+                "Roofing Shingles"
+            ],
+            "Fasteners": [
+                "1-1/2in Screws #14", "3in Wood Screws", "Nails 8D Common Ring Shank", 
+                "Nails 16D Common Smooth", "Framing Nails", "#10x2in Hex Head w/ Neoprene Washer", 
+                "#12x3/4in Hex Head w/ Neoprene Washer", "#9 1-1/2in Hex Head Galvanized (Simpson)",
+                "Generic Hex Head Screws", "Generic Bolts", "Rebar Tie Wire 16-Gauge"
+            ],
+            "Hardware": [
+                "LTP4Z Plates", "H2.5A Clips", "H1AZ", "RSP4 Stud Plate Tie", "CS18-R Coiled Strap", 
+                "LBPS 3x3 5/8 Bolt", "LSTA", "CBSQ44", "ABA44", "HGA10", "JUS26", "LUS26", 
+                "5/8in Bolt x 6.5in Zinc (Titan)", "Generic Joist Hangers", "Generic Angle Brackets", 
+                "Strapping Accessories (Snips, Bander)"
+            ],
+
+            // --- SITE EQUIPMENT & STORAGE ---
+            "Site Equipment": [
+                "Dewalt Metal Folding Sawhorse", "Wheelbarrow (Tub/Handles/Wheels)", "Steel Strapping Cart", 
+                "Cut-Off Saw Cart", "Everbilt Polypropylene Rope", "Husky Handyman Tool Bag", 
+                "Werner Fiberglass Step Ladder (3ft / 6ft)", "High Velocity Metal Floor Fan", 
+                "Werner Multi-Position Ladder (18ft / 22ft)", "Heavy Duty Poly Tarp", "Dewenwils GFCI Extension Cord", 
+                "Rigid Heavy Duty Extension Cord", "Tie Down Ladder Hoist", "EOSLift Pallet Jack 5500 lbs", 
+                "Cement Mixer (Kushlan / Champion)", "CaterGator Mobile Cooler", "GearWrench 3-Ton Floor Jack / Stands", 
+                "Dewalt Adjustable LED Tripod Light", "Ridgid 12 Gal. Shop Vac", "Husky Air Hose 100 ft.", 
+                "Bergen Industries Light Stringer", "Quickie Aluminum Dust Pan", "Werner Fiberglass Extension Ladder (20ft / 24ft)"
+            ],
+            "Storage & Toolboxes": [
+                "Amazon Basics Over the Door Organizer", "Dewalt 3-Tier Steel Storage Shelving", 
+                "Rigid Pro Gear System Stackable Rolling Tool Box", "Chainsaw Case"
+            ],
+
+            // --- OFFICE & PPE (SAFETY) ---
+            "Office & Breakroom": [
+                "Tonpen Highlighters", "Velcro Sticky Back Hook and Loop", "Mr. Pen Magnetic Dry Erase Erasers", 
+                "Expo Dry Erase Markers & Spray", "Amazon Basics Electric Kettle", "Astrobrights Colored Paper", 
+                "Paper Shredder", "Smead File Folders", "Featol Anti Fatigue Mat"
+            ],
+            "Safety Equipment": [
+                "Safewaze Dual Leg Web Personal SRD", "Knee Pads: Soft Cap", "Face Shield: Clear", 
+                "Ear Plugs: Contoured/Foam", "Safety Glasses: Gray/Clear Lens", "Caution / Danger Tape", 
+                "Barricade Tape", "Dewalt Safety Tether Lanyard", "Werner Fall Protection Roof Anchor", 
+                "Werner Roofing Safety System Kit", "3M OV/AG/P100 Respirator", "Mitchell 40 Cal Flash Hood", 
+                "Mitchell 40 Cal Coveralls", "Mitchell Large Arc Flash Bag", "Salisbury Blanket Clamp", 
+                "Orange Insulated Blanket", "Milwaukee Bolt White Type 1 Hard Hat", "Firm Grip Nitrile Work Gloves", 
+                "DuPont Tyvek 400 Disposable Coverall", "Eye Wash Saline Station", "Milwaukee Cut Resistant Gloves", 
+                "Safety Snap Hooks", "3M Organic Vapor Cartridge", "Eagle Safety Can 5 Gal", "KN95 Respirator Masks"
+            ]
+        };
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🚀 DOM Content Loaded - Initializing app');
+            console.log('📍 App URL:', state.appUrl);
+            
+            setupEventListeners();
+            populateFormDropdowns();
+            loadInitialData();
+            loadDashboard();
+        });
+
+        // ==================== EVENT LISTENER SETUP ====================
+        function setupEventListeners() {
+            console.log('📌 Setting up event listeners');
+            
+            // Navigation tabs
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const view = btn.getAttribute('data-view');
+                    switchView(view);
+                });
+            });
+
+            // Dispatch form
+            document.getElementById('dispatchCategory').addEventListener('change', updateDispatchItems);
+            document.getElementById('openScannerBtn').addEventListener('click', openScanner);
+            document.getElementById('submitDispatchBtn').addEventListener('click', submitDispatch);
+
+            // Receive form
+            document.getElementById('receiveCategory').addEventListener('change', updateReceiveItems);
+            document.getElementById('submitReceiveBtn').addEventListener('click', submitReceive);
+
+            // Inventory
+            document.getElementById('inventorySearch').addEventListener('keyup', filterInventory);
+            document.getElementById('addNewItemBtn').addEventListener('click', () => switchView('addItem'));
+            document.getElementById('saveItemBtn').addEventListener('click', submitNewItem);
+
+            // Reports
+            document.getElementById('dailyReportBtn').addEventListener('click', sendDailyReportNow);
+            document.getElementById('weeklyReportBtn').addEventListener('click', sendWeeklyReportNow);
+            document.getElementById('downloadCsvBtn').addEventListener('click', downloadInventoryCSV);
+
+            // Share button - ENHANCED WITH QR CODE
+            document.getElementById('shareAppBtn').addEventListener('click', showShareApp);
+
+            // Modal close buttons
+            document.querySelectorAll('[data-close]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const modalId = btn.getAttribute('data-close');
+                    document.getElementById(modalId).classList.remove('active');
+                });
+            });
+
+            // Modal overlay clicks
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.classList.remove('active');
+                    }
+                });
+            });
+
+            // Dashboard category buttons (delegated)
+            document.getElementById('categoriesContainer').addEventListener('click', (e) => {
+                const btn = e.target.closest('.category-btn');
+                if (btn) {
+                    const category = btn.textContent.replace(/[^a-zA-Z\s&]/g, '').trim();
+                    openReceiveForCategory(category);
+                }
+            });
+
+            // New Catalog Listeners
+            document.getElementById('openCatalogBtn').addEventListener('click', openMasterCatalog);
+            document.getElementById('catalogSearch').addEventListener('input', filterCatalog);
+
+            console.log('✅ Event listeners attached');
+        }
+
+        // ==================== VIEW SWITCHING ====================
+        function switchView(viewName) {
+            console.log(`🔄 Switching to view: ${viewName}`);
+            
+            // Hide all views
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            
+            // Show selected view
+            const viewElement = document.getElementById(viewName + 'View');
+            if (viewElement) {
+                viewElement.classList.add('active');
+            } else {
+                console.warn(`⚠️ View not found: ${viewName}View`);
+                return;
+            }
+            
+            // Update nav highlight
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('data-view') === viewName) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            state.currentView = viewName;
+            
+            // Load view-specific data
+            if (viewName === 'dashboard') {
+                loadDashboard();
+            } else if (viewName === 'inventory') {
+                loadInventoryList();
+            } else if (viewName === 'reports') {
+                loadReports();
+            }
+            
+            // Stop scanner if open
+            if (state.scanner) {
+                state.scanner.stop();
+                state.scanner = null;
+            }
+        }
+
+        // ==================== DATA LOADING ====================
+        function loadInitialData() {
+            console.log('📦 Loading initial data');
+            
+            if (typeof google === 'undefined' || !google.script) {
+                console.warn('⚠️ Google Apps Script not available - using sample data');
+                return;
+            }
+
+            // Fetch the official public URL for the QR Code
+            google.script.run
+                .withSuccessHandler(url => { state.appUrl = url; })
+                .getAppUrl();
+
+            // Fetch the inventory
+            google.script.run
+                .withSuccessHandler(data => {
+                    state.inventoryData = data;
+                    console.log(`✅ Loaded ${data.length} inventory items`);
+                })
+                .withFailureHandler(err => {
+                    console.error('❌ Failed to load inventory:', err);
+                })
+                .getInventoryData();
+        }
+
+        function loadDashboard() {
+            if (typeof google === 'undefined' || !google.script) {
+                return;
+            }
+
+            google.script.run
+                .withSuccessHandler(stats => {
+                    document.getElementById('statTotalItems').textContent = stats.totalItems;
+                    document.getElementById('statInStock').textContent = stats.totalItems - stats.lowStockItems - stats.outOfStock;
+                    document.getElementById('statLowStock').textContent = stats.lowStockItems;
+                    document.getElementById('statOutOfStock').textContent = stats.outOfStock;
+                })
+                .withFailureHandler(err => console.error('Dashboard stats error:', err))
+                .getDashboardStats();
+            
+            loadRecentTransactions();
+            loadDashboardAlerts();
+            populateDashboardCategories();
+        }
+
+        function loadDashboardAlerts() {
+            if (typeof google === 'undefined' || !google.script) return;
+
+            google.script.run
+                .withSuccessHandler(stats => {
+                    const alertsDiv = document.getElementById('dashboardAlerts');
+                    alertsDiv.innerHTML = '';
+                    
+                    const totalIssues = stats.lowStockItems + stats.outOfStock;
+                    if (totalIssues === 0) return; 
+                    
+                    const alert = document.createElement('div');
+                    alert.className = 'alert alert-danger';
+                    alert.style.cursor = 'pointer';
+                    alert.onclick = () => showStatusList('out'); 
+                    alert.innerHTML = `
+                        <div class="alert-icon">🚨</div>
+                        <div class="alert-content">
+                            <div class="alert-title">Attention Required</div>
+                            <div class="alert-message">
+                                You have ${stats.outOfStock} items out of stock and ${stats.lowStockItems} running low. Tap to view.
+                            </div>
+                        </div>
+                    `;
+                    alertsDiv.appendChild(alert);
+                })
+                .withFailureHandler(err => console.error('Alerts error:', err))
+                .getDashboardStats(); 
+        }
+
+        function showStatusList(filterType) {
+            if (!state.inventoryData || state.inventoryData.length === 0) {
+                showAlert('Loading...', 'Please wait for inventory data to load.');
+                return;
+            }
+
+            let filteredItems = [];
+            let title = "";
+
+            if (filterType === 'out') {
+                filteredItems = state.inventoryData.filter(item => item.quantity === 0);
+                title = "🚨 Out of Stock Items";
+            } else if (filterType === 'low') {
+                filteredItems = state.inventoryData.filter(item => item.quantity > 0 && item.quantity <= item.minThreshold);
+                title = "⚠️ Low Stock Items";
+            } else if (filterType === 'in') {
+                filteredItems = state.inventoryData.filter(item => item.quantity > item.minThreshold);
+                title = "✅ Well-Stocked Items";
+            } else if (filterType === 'all') {
+                filteredItems = state.inventoryData;
+                title = "📦 All Items";
+            }
+
+            let html = '<div class="item-list" style="max-height: 60vh; overflow-y: auto; padding-right: 5px;">';
+            
+            if (filteredItems.length === 0) {
+                html += '<div class="empty-state"><p>No items in this category!</p></div>';
+            } else {
+                filteredItems.forEach(item => {
+                    let badgeClass = item.quantity === 0 ? 'empty' : (item.quantity <= item.minThreshold ? 'low' : 'stock');
+                    html += `
+                        <div class="item-card" style="margin-bottom: 8px; padding: 12px;">
+                            <div class="item-card-header" style="margin-bottom: 4px;">
+                                <div class="item-name" style="font-size: 14px;">${item.name}</div>
+                                <div class="item-category" style="font-size: 10px;">${item.category}</div>
+                            </div>
+                            <div class="item-details" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0;">
+                                <div>
+                                    <span class="quantity-badge ${badgeClass}" style="width: auto; padding: 0 8px;">${item.quantity}</span> 
+                                    <span style="font-size: 11px; color: var(--text-gray);">/ Min: ${item.minThreshold}</span>
+                                </div>
+                                <div style="font-size: 11px; color: var(--text-gray);">🏢 ${item.supplier || 'No supplier'}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            html += '</div>';
+
+            document.getElementById('alertTitle').textContent = title;
+            document.getElementById('alertContent').innerHTML = html;
+            document.getElementById('alertModal').classList.add('active');
+        }
+
+        function loadRecentTransactions() {
+            if (typeof google === 'undefined' || !google.script) return;
+
+            google.script.run
+                .withSuccessHandler(transactions => {
+                    const container = document.getElementById('recentTransactions');
+                    container.innerHTML = '';
+                    
+                    if (transactions.length === 0) {
+                        container.innerHTML = '<div class="empty-state"><p>No transactions yet</p></div>';
+                        return;
+                    }
+                    
+                    transactions.slice(0, 5).forEach(trans => {
+                        const card = document.createElement('div');
+                        card.className = 'item-card';
+                        card.innerHTML = `
+                            <div class="item-card-header">
+                                <div class="item-name">${trans.itemName}</div>
+                                <div class="item-category">${trans.category}</div>
+                            </div>
+                            <div class="item-details">
+                                <div class="item-detail">${trans.action}</div>
+                                <div class="item-detail">📊 ${trans.quantity} units</div>
+                            </div>
+                        `;
+                        container.appendChild(card);
+                    });
+                })
+                .withFailureHandler(err => console.error('Transactions error:', err))
+                .getTransactionHistory(50);
+        }
+
+        function populateDashboardCategories() {
+            const container = document.getElementById('categoriesContainer');
+            container.innerHTML = '';
+            
+            Object.keys(inventoryData).forEach(category => {
+                const btn = document.createElement('button');
+                btn.className = 'category-btn';
+                btn.innerHTML = `<span>📂</span>${category}`;
+                btn.type = 'button';
+                container.appendChild(btn);
+            });
+        }
+
+        function openReceiveForCategory(category) {
+            switchView('receive');
+            
+            const categoryDropdown = document.getElementById('receiveCategory');
+            categoryDropdown.value = category;
+            updateReceiveItems();
+        }
+
+        function populateFormDropdowns() {
+            console.log('📋 Populating form dropdowns');
+            
+            const dispatchCat = document.getElementById('dispatchCategory');
+            const receiveCat = document.getElementById('receiveCategory');
+            
+            dispatchCat.innerHTML = '<option value="">Select a category...</option>';
+            receiveCat.innerHTML = '<option value="">Select a category...</option>';
+            
+            Object.keys(inventoryData).forEach(category => {
+                dispatchCat.add(new Option(category, category));
+                receiveCat.add(new Option(category, category));
+            });
+
+            // Populates the Datalist for the "Add New Item" screen
+            const dataList = document.getElementById('categoryOptions');
+            if (dataList) {
+                dataList.innerHTML = '';
+                Object.keys(inventoryData).forEach(category => {
+                    const option = document.createElement('option');
+                    option.value = category;
+                    dataList.appendChild(option);
+                });
+            }
+        }
+
+        function updateDispatchItems() {
+            const selectedCategory = document.getElementById('dispatchCategory').value;
+            const itemDropdown = document.getElementById('dispatchItem');
+            
+            itemDropdown.innerHTML = '<option value="">Select an item...</option>';
+            
+            if (selectedCategory && inventoryData[selectedCategory]) {
+                inventoryData[selectedCategory].forEach(item => {
+                    itemDropdown.add(new Option(item, item));
+                });
+            }
+        }
+
+        function updateReceiveItems() {
+            const selectedCategory = document.getElementById('receiveCategory').value;
+            const itemDropdown = document.getElementById('receiveItem');
+            
+            itemDropdown.innerHTML = '<option value="">Select an item...</option>';
+            
+            if (selectedCategory && inventoryData[selectedCategory]) {
+                inventoryData[selectedCategory].forEach(item => {
+                    itemDropdown.add(new Option(item, item));
+                });
+            }
+        }
+
+        // ==================== FORM SUBMISSIONS ====================
+        function submitDispatch() {
+            const itemName = document.getElementById('dispatchItem').value;
+            const quantity = parseInt(document.getElementById('dispatchQuantity').value);
+            
+            if (!itemName || !quantity || quantity <= 0) {
+                showAlert('Error', 'Please select an item and enter a valid quantity');
+                return;
+            }
+            
+            if (typeof google === 'undefined' || !google.script) {
+                showAlert('Info', 'Demo mode: Dispatch would be recorded');
+                return;
+            }
+
+            const projectId = document.getElementById('dispatchProject').value;
+            const notes = document.getElementById('dispatchNotes').value;
+
+            google.script.run
+                .withSuccessHandler(result => {
+                    const resultDiv = document.getElementById('dispatchResult');
+                    const alertClass = result.success ? 'alert-success' : 'alert-danger';
+                    const icon = result.success ? '✓' : '✕';
+                    
+                    resultDiv.innerHTML = `
+                        <div class="alert ${alertClass}">
+                            <div class="alert-icon">${icon}</div>
+                            <div class="alert-content">
+                                <div class="alert-title">${result.success ? 'Success' : 'Error'}</div>
+                                <div class="alert-message">${result.message}</div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    if (result.success) {
+                        setTimeout(() => {
+                            // Clear the form
+                            document.getElementById('dispatchQuantity').value = '1';
+                            document.getElementById('dispatchProject').value = '';
+                            document.getElementById('dispatchNotes').value = '';
+                            document.getElementById('dispatchResult').innerHTML = ''; 
+                            
+                            // Auto-return the user to the Dashboard
+                            switchView('dashboard');
+                        }, 1500);
+                    }
+                })
+                .withFailureHandler(err => {
+                    console.error('Dispatch error:', err);
+                    showAlert('Error', 'Failed to record dispatch');
+                })
+                .recordTransaction(itemName, 'Dispatch', quantity, projectId, notes);
+        }
+
+        function submitReceive() {
+            const itemName = document.getElementById('receiveItem').value;
+            const quantity = parseInt(document.getElementById('receiveQuantity').value);
+            
+            if (!itemName || !quantity || quantity <= 0) {
+                showAlert('Error', 'Please select an item and enter a valid quantity');
+                return;
+            }
+            
+            if (typeof google === 'undefined' || !google.script) {
+                showAlert('Info', 'Demo mode: Receipt would be recorded');
+                return;
+            }
+
+            const supplier = document.getElementById('receiveSupplier').value;
+            const notes = document.getElementById('receiveNotes').value;
+
+            google.script.run
+                .withSuccessHandler(result => {
+                    const resultDiv = document.getElementById('receiveResult');
+                    const alertClass = result.success ? 'alert-success' : 'alert-danger';
+                    const icon = result.success ? '✓' : '✕';
+                    
+                    resultDiv.innerHTML = `
+                        <div class="alert ${alertClass}">
+                            <div class="alert-icon">${icon}</div>
+                            <div class="alert-content">
+                                <div class="alert-title">${result.success ? 'Success' : 'Error'}</div>
+                                <div class="alert-message">${result.message}</div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    if (result.success) {
+                        setTimeout(() => {
+                            // Clear the form
+                            document.getElementById('receiveQuantity').value = '1';
+                            document.getElementById('receiveSupplier').value = '';
+                            document.getElementById('receiveNotes').value = '';
+                            document.getElementById('receiveResult').innerHTML = ''; 
+                            
+                            // Auto-return the user to the Dashboard
+                            switchView('dashboard');
+                        }, 1500);
+                    }
+                })
+                .withFailureHandler(err => {
+                    console.error('Receive error:', err);
+                    showAlert('Error', 'Failed to record receipt');
+                })
+                .recordTransaction(itemName, 'Receive', quantity, supplier, notes);
+        }
+
+        function submitNewItem() {
+            const name = document.getElementById('newItemName').value.trim();
+            const category = document.getElementById('newItemCategory').value.trim();
+            
+            if (!name || !category) {
+                showAlert('Missing Info', 'Please provide at least an Item Name and Category.');
+                return;
+            }
+
+            const itemData = {
+                name: name,
+                category: category,
+                quantity: parseInt(document.getElementById('newItemQuantity').value) || 0,
+                minThreshold: parseInt(document.getElementById('newItemThreshold').value) || 5,
+                supplier: document.getElementById('newItemSupplier').value.trim(),
+                barcode: document.getElementById('newItemBarcode').value.trim()
+            };
+
+            const btn = document.getElementById('saveItemBtn');
+            btn.disabled = true;
+            btn.innerText = "Saving...";
+
+            if (typeof google === 'undefined' || !google.script) {
+                showAlert('Demo Mode', 'New item would be saved here.');
+                btn.disabled = false;
+                btn.innerText = "✓ Save New Item";
+                return;
+            }
+
+            google.script.run
+                .withSuccessHandler(result => {
+                    btn.disabled = false;
+                    btn.innerText = "✓ Save New Item";
+                    
+                    const resultDiv = document.getElementById('addItemResult');
+                    
+                    if (result.success) {
+                        resultDiv.innerHTML = `
+                            <div class="alert alert-success">
+                                <div class="alert-icon">✓</div>
+                                <div class="alert-content">
+                                    <div class="alert-title">Success</div>
+                                    <div class="alert-message">${result.message}</div>
+                                </div>
+                            </div>`;
+                        
+                        // Auto-Return and Clean up
+                        setTimeout(() => {
+                            // Clear form
+                            document.getElementById('newItemName').value = '';
+                            document.getElementById('newItemBarcode').value = '';
+                            document.getElementById('newItemQuantity').value = '0';
+                            document.getElementById('newItemSupplier').value = '';
+                            resultDiv.innerHTML = '';
+                            
+                            // Reload data to get the new item in dropdowns, then return to inventory
+                            loadInitialData();
+                            switchView('inventory');
+                        }, 1500);
+                    } else {
+                        resultDiv.innerHTML = `
+                            <div class="alert alert-danger">
+                                <div class="alert-icon">✕</div>
+                                <div class="alert-content">
+                                    <div class="alert-title">Error</div>
+                                    <div class="alert-message">${result.message}</div>
+                                </div>
+                            </div>`;
+                    }
+                })
+                .withFailureHandler(err => {
+                    btn.disabled = false;
+                    btn.innerText = "✓ Save New Item";
+                    showAlert('Error', 'Failed to communicate with server.');
+                })
+                .addNewItem(itemData);
+        }
+
+        // ==================== INVENTORY ====================
+        function loadInventoryList() {
+            if (typeof google === 'undefined' || !google.script) {
+                return;
+            }
+
+            google.script.run
+                .withSuccessHandler(items => {
+                    state.inventoryData = items;
+                    displayInventoryList(items);
+                })
+                .withFailureHandler(err => console.error('Inventory error:', err))
+                .getInventoryData();
+        }
+
+        function displayInventoryList(items) {
+            const container = document.getElementById('inventoryList');
+            container.innerHTML = '';
+            
+            if (items.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>No items found</p></div>';
+                return;
+            }
+            
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                
+                let quantityClass = 'stock';
+                if (item.quantity === 0) quantityClass = 'empty';
+                else if (item.quantity <= item.minThreshold) quantityClass = 'low';
+                
+                card.innerHTML = `
+                    <div class="item-card-header">
+                        <div>
+                            <div class="item-name">${item.name}</div>
+                            <div class="item-category">${item.category}</div>
+                        </div>
+                    </div>
+                    <div class="item-details">
+                        <div class="item-detail">📦 ${item.supplier || 'No supplier'}</div>
+                    </div>
+                    <div class="item-details" style="align-items: center;">
+                        <span>Qty:</span>
+                        <div class="quantity-badge ${quantityClass}">${item.quantity}</div>
+                        <span style="font-size: 12px; color: var(--text-gray);">/ Min: ${item.minThreshold}</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function filterInventory() {
+            const searchTerm = document.getElementById('inventorySearch').value.toLowerCase();
+            
+            if (typeof google === 'undefined' || !google.script) {
+                const filtered = state.inventoryData.filter(item =>
+                    item.name.toLowerCase().includes(searchTerm) ||
+                    item.category.toLowerCase().includes(searchTerm)
+                );
+                displayInventoryList(filtered);
+                return;
+            }
+
+            google.script.run
+                .withSuccessHandler(items => {
+                    const filtered = items.filter(item =>
+                        item.name.toLowerCase().includes(searchTerm) ||
+                        item.category.toLowerCase().includes(searchTerm)
+                    );
+                    displayInventoryList(filtered);
+                })
+                .withFailureHandler(err => console.error('Filter error:', err))
+                .getInventoryData();
+        }
+
+        // ==================== REPORTS ====================
+        function loadReports() {
+            loadLowStockItems();
+            loadTransactionHistory();
+        }
+
+        function loadLowStockItems() {
+            if (typeof google === 'undefined' || !google.script) return;
+
+            google.script.run
+                .withSuccessHandler(items => {
+                    const container = document.getElementById('lowStockList');
+                    container.innerHTML = '';
+                    
+                    if (items.length === 0) {
+                        container.innerHTML = '<div class="empty-state"><p>All items well-stocked!</p></div>';
+                        return;
+                    }
+                    
+                    items.forEach(item => {
+                        const card = document.createElement('div');
+                        card.className = 'item-card';
+                        card.innerHTML = `
+                            <div class="item-card-header">
+                                <div class="item-name">${item.name}</div>
+                                <div class="item-category">${item.category}</div>
+                            </div>
+                            <div class="item-details">
+                                <div class="quantity-badge low">${item.quantity}</div>
+                                <span>/ ${item.minThreshold}</span>
+                            </div>
+                        `;
+                        container.appendChild(card);
+                    });
+                })
+                .withFailureHandler(err => console.error('Low stock error:', err))
+                .getLowStockItems();
+        }
+
+        function loadTransactionHistory() {
+            if (typeof google === 'undefined' || !google.script) return;
+
+            google.script.run
+                .withSuccessHandler(transactions => {
+                    const container = document.getElementById('historyList');
+                    container.innerHTML = '';
+                    
+                    if (transactions.length === 0) {
+                        container.innerHTML = '<div class="empty-state"><p>No transactions</p></div>';
+                        return;
+                    }
+                    
+                    transactions.slice(0, 20).forEach(trans => {
+                        const card = document.createElement('div');
+                        card.className = 'item-card';
+                        card.innerHTML = `
+                            <div class="item-card-header">
+                                <div class="item-name">${trans.itemName}</div>
+                                <div class="item-category">${trans.action}</div>
+                            </div>
+                            <div class="item-details">
+                                <div class="item-detail">Qty: ${trans.quantity}</div>
+                                <div class="item-detail">Balance: ${trans.remainingBalance}</div>
+                            </div>
+                        `;
+                        container.appendChild(card);
+                    });
+                })
+                .withFailureHandler(err => console.error('History error:', err))
+                .getTransactionHistory(100);
+        }
+
+        function sendDailyReportNow() {
+            const btn = document.getElementById('dailyReportBtn');
+            btn.disabled = true;
+            btn.innerText = "⏳ Generating PDF..."; 
+            
+            if (typeof google === 'undefined' || !google.script) {
+                showAlert('Demo', 'Report would be generated now.');
+                btn.disabled = false;
+                btn.innerText = "📧 Send Daily Report Now";
+                return;
+            }
+
+            google.script.run
+                .withSuccessHandler(result => {
+                    btn.disabled = false;
+                    btn.innerText = "📧 Send Daily Report Now";
+                    if (result && result.success) {
+                        showAlert('Success! ✅', result.message);
+                        
+                        setTimeout(() => {
+                            document.getElementById('alertModal').classList.remove('active');
+                        }, 2500);
+                        
+                    } else {
+                        showAlert('Error ✕', result ? result.message : 'Failed to send report.');
+                    }
+                })
+                .withFailureHandler(err => {
+                    btn.disabled = false;
+                    btn.innerText = "📧 Send Daily Report Now";
+                    console.error('Report error:', err);
+                    showAlert('Error ✕', 'Failed to communicate with server. Check your connection.');
+                })
+                .sendDailyReport();
+        }
+
+        function sendWeeklyReportNow() {
+            const btn = document.getElementById('weeklyReportBtn');
+            btn.disabled = true;
+            btn.innerText = "⏳ Generating PDF..."; 
+            
+            if (typeof google === 'undefined' || !google.script) {
+                showAlert('Demo', 'Report would be generated now.');
+                btn.disabled = false;
+                btn.innerText = "📊 Send Weekly Report Now";
+                return;
+            }
+
+            google.script.run
+                .withSuccessHandler(result => {
+                    btn.disabled = false;
+                    btn.innerText = "📊 Send Weekly Report Now";
+                    if (result && result.success) {
+                        showAlert('Success! ✅', result.message);
+                        
+                        setTimeout(() => {
+                            document.getElementById('alertModal').classList.remove('active');
+                        }, 2500);
+                        
+                    } else {
+                        showAlert('Error ✕', result ? result.message : 'Failed to send report.');
+                    }
+                })
+                .withFailureHandler(err => {
+                    btn.disabled = false;
+                    btn.innerText = "📊 Send Weekly Report Now";
+                    console.error('Report error:', err);
+                    showAlert('Error ✕', 'Failed to communicate with server.');
+                })
+                .sendWeeklyReport();
+        }
+
+        function downloadInventoryCSV() {
+            if (typeof google === 'undefined' || !google.script) {
+                showAlert('Demo', 'CSV export not available in demo mode');
+                return;
+            }
+
+            google.script.run
+                .withSuccessHandler(items => {
+                    const csv = convertToCSV(items);
+                    const blob = new Blob([csv], { type: 'text/csv' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `inventory-${new Date().toISOString().slice(0, 10)}.csv`;
+                    a.click();
+                })
+                .withFailureHandler(err => console.error('CSV error:', err))
+                .getInventoryData();
+        }
+
+        function convertToCSV(items) {
+            const headers = ['Item ID', 'Item Name', 'Category', 'Quantity', 'Min Threshold', 'Supplier'];
+            const rows = items.map(item => [
+                item.id,
+                item.name,
+                item.category,
+                item.quantity,
+                item.minThreshold,
+                item.supplier
+            ]);
+            
+            return [
+                headers.join(','),
+                ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+            ].join('\n');
+        }
+
+        // ==================== BARCODE SCANNER ====================
+        function openScanner() {
+            const scannerDiv = document.getElementById('scannerDiv');
+            
+            if (scannerDiv.style.display === 'none') {
+                scannerDiv.style.display = 'block';
+                initScanner();
+            } else {
+                scannerDiv.style.display = 'none';
+                if (state.scanner) {
+                    state.scanner.stop();
+                    state.scanner = null;
+                }
+            }
+        }
+
+        function initScanner() {
+            if (state.scanner) {
+                state.scanner.stop();
+            }
+            
+            const html5QrCode = new Html5Qrcode('scannerDiv');
+            
+            const qrCodeSuccessCallback = (decodedText) => {
+                if (typeof google === 'undefined' || !google.script) {
+                    showAlert('Demo', 'Barcode: ' + decodedText);
+                    return;
+                }
+
+                google.script.run
+                    .withSuccessHandler(item => {
+                        if (item) {
+                            document.getElementById('dispatchItem').value = item.name;
+                            document.getElementById('dispatchCategory').value = item.category;
+                            showAlert('Found', `${item.name} selected`);
+                            
+                            setTimeout(() => {
+                                html5QrCode.stop();
+                                state.scanner = null;
+                                document.getElementById('scannerDiv').style.display = 'none';
+                            }, 1500);
+                        } else {
+                            showAlert('Not Found', 'Barcode not in inventory');
+                        }
+                    })
+                    .withFailureHandler(err => {
+                        console.error('Barcode error:', err);
+                        showAlert('Error', 'Failed to scan barcode');
+                    })
+                    .findItemByBarcode(decodedText);
+            };
+            
+            html5QrCode.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                qrCodeSuccessCallback
+            ).catch(err => {
+                console.error('Scanner error:', err);
+                showAlert('Camera Error', 'Unable to access camera');
+                document.getElementById('scannerDiv').style.display = 'none';
+            });
+            
+            state.scanner = html5QrCode;
+        }
+
+        // ==================== UTILITIES ====================
+        function showAlert(title, message) {
+            document.getElementById('alertTitle').textContent = title;
+            document.getElementById('alertContent').innerHTML = `<p>${message}</p>`;
+            document.getElementById('alertModal').classList.add('active');
+        }
+
+        function showShareApp() {
+            console.log('🔗 Share button clicked');
+            console.log('📍 Generating QR code for:', state.appUrl);
+
+            document.getElementById('alertTitle').textContent = 'Share This App';
+            
+            const qrContent = `
+                <div class="qr-container">
+                    <div class="qr-instructions">📱 Scan this code to open the app:</div>
+                    <div class="qr-box">
+                        <canvas id="qrCodeCanvas" class="qr-canvas"></canvas>
+                    </div>
+                    <div class="qr-url">${state.appUrl}</div>
+                    <div class="qr-instructions" style="font-size: 12px;">Or copy the URL above and send to your team</div>
+                </div>
+            `;
+            
+            document.getElementById('alertContent').innerHTML = qrContent;
+            document.getElementById('alertModal').classList.add('active');
+            
+            setTimeout(() => {
+                try {
+                    new QRious({
+                        element: document.getElementById('qrCodeCanvas'),
+                        value: state.appUrl,
+                        size: 200,
+                        background: '#ffffff',
+                        foreground: '#0f766e',
+                        level: 'H'
+                    });
+                } catch (error) {
+                    console.error('❌ QR code generation failed:', error);
+                    document.getElementById('alertContent').innerHTML = `
+                        <div style="text-align: center; padding: 20px;">
+                            <p style="margin-bottom: 16px; font-weight: 600;">Share this link with your team:</p>
+                            <input type="text" value="${state.appUrl}" readonly style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 6px; font-family: monospace; font-size: 12px;">
+                            <p style="font-size: 12px; color: var(--text-gray);">Copy and paste the URL above</p>
+                        </div>
+                    `;
+                }
+            }, 100);
+        }
+
+        // ==================== MASTER CATALOG FUNCTIONS ====================
+        function openMasterCatalog() {
+            const list = document.getElementById('catalogList');
+            list.innerHTML = '';
+            document.getElementById('catalogSearch').value = ''; 
+            
+            Object.keys(inventoryData).forEach(category => {
+                const catHeader = document.createElement('div');
+                catHeader.className = 'section-title';
+                catHeader.style.cssText = "border-bottom: 2px solid var(--primary); padding-bottom: 5px; margin-top: 20px;";
+                catHeader.innerHTML = `<span>📂</span> ${category}`;
+                list.appendChild(catHeader);
+                
+                inventoryData[category].forEach(item => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'item-card';
+                    itemDiv.style.cssText = "margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; padding: 12px;";
+                    itemDiv.innerHTML = `
+                        <div style="font-size: 14px; font-weight: 500; color: var(--text-dark); flex: 1; padding-right: 10px;">${item}</div>
+                        <button class="btn btn-primary btn-small" style="padding: 6px 12px; font-size: 11px;" onclick="quickReceive('${category}', '${item}')">📥 Add</button>
+                    `;
+                    list.appendChild(itemDiv);
+                });
+            });
+            document.getElementById('catalogModal').classList.add('active');
+        }
+
+        function filterCatalog() {
+            const term = document.getElementById('catalogSearch').value.toLowerCase();
+            const items = document.querySelectorAll('#catalogList .item-card');
+            items.forEach(card => {
+                card.style.display = card.textContent.toLowerCase().includes(term) ? 'flex' : 'none';
+            });
+        }
+
+        function quickReceive(cat, item) {
+            document.getElementById('catalogModal').classList.remove('active');
+            switchView('receive');
+            document.getElementById('receiveCategory').value = cat;
+            updateReceiveItems();
+            document.getElementById('receiveItem').value = item;
+            setTimeout(() => {
+                document.getElementById('receiveQuantity').focus();
+            }, 300);
+        }
+
+        console.log('✅ D-Bay DRC Inventory System Ready');
+    </script>
+</body>
+</html>
